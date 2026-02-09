@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>قرعه‌کش</title>
+  <script src="https://tapi.bale.ai/miniapp.js?3"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg-card: rgba(255,255,255,0.04);
+      --border: rgba(255,255,255,0.07);
+      --border-active: rgba(56,189,248,0.25);
+      --text: #e2e8f0;
+      --text-dim: #64748b;
+      --text-muted: #475569;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-3: #c084fc;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #22c55e;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    .bg-grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.025) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+    .bg-glow {
+      position: fixed; top: -250px; left: 50%; transform: translateX(-50%);
+      width: 600px; height: 600px; pointer-events: none; z-index: 0;
+      background: radial-gradient(circle, rgba(56,189,248,0.07) 0%, transparent 70%);
+    }
+
+    .container {
+      max-width: 480px; margin: 0 auto;
+      padding: 24px 16px 40px; position: relative; z-index: 1;
+    }
+
+    .header { text-align: center; margin-bottom: 28px; }
+    .logo { font-size: 48px; margin-bottom: 8px; }
+    .title {
+      font-size: 28px; font-weight: 800; color: #f1f5f9;
+      letter-spacing: -0.5px; line-height: 1.3; margin-bottom: 6px;
+    }
+    .subtitle { font-size: 13px; color: var(--text-dim); font-weight: 400; }
+
+    .section { margin-bottom: 24px; }
+    .section-label {
+      font-size: 10px; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 1.2px;
+      margin-bottom: 10px; padding: 0 2px;
+    }
+
+    /* Input Row */
+    .input-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .input-row input {
+      flex: 1; padding: 13px 16px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; color: var(--text); font-size: 14px;
+      outline: none; direction: rtl; transition: border 0.2s;
+      font-family: inherit;
+    }
+    .input-row input:focus { border-color: var(--border-active); }
+    .input-row input::placeholder { color: var(--text-muted); }
+    .btn-add {
+      padding: 13px 20px;
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      border: none; border-radius: 12px; color: #fff;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; font-family: inherit;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn-add:active { transform: scale(0.96); opacity: 0.9; }
+
+    /* Member List */
+    .member-list { display: flex; flex-direction: column; gap: 6px; }
+    .member-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 12px;
+      animation: fadeSlideIn 0.25s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .member-emoji { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
+    .member-name { flex: 1; font-size: 14px; font-weight: 600; color: #cbd5e1; }
+    .member-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 6px 8px; border-radius: 8px; font-size: 14px;
+      transition: all 0.15s; opacity: 0.5;
+    }
+    .member-btn:active { opacity: 1; transform: scale(1.1); }
+    .member-btn.edit { color: var(--accent); }
+    .member-btn.delete { color: var(--danger); }
+
+    .edit-input {
+      flex: 1; padding: 8px 12px;
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border-active);
+      border-radius: 8px; color: var(--text); font-size: 14px;
+      font-family: inherit; direction: rtl; outline: none;
+    }
+
+    .empty-state {
+      text-align: center; padding: 40px 20px; color: var(--text-muted);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-text { font-size: 14px; line-height: 1.6; }
+
+    /* Settings */
+    .settings-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .settings-label { font-size: 13px; color: #94a3b8; flex: 1; }
+    .settings-select {
+      padding: 8px 12px; background: #1a1a24;
+      border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 13px; font-family: inherit;
+      cursor: pointer; direction: ltr;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+    }
+    .settings-select option {
+      background: #1a1a24;
+      color: var(--text);
+      padding: 8px;
+    }
+
+    /* Sound Toggle */
+    .sound-toggle {
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer;
+    }
+    .sound-icon { font-size: 18px; }
+
+    /* Shuffle Button */
+    .btn-shuffle {
+      width: 100%; padding: 18px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2), var(--accent-3));
+      border: none; border-radius: 16px; color: #fff;
+      font-size: 17px; font-weight: 800; cursor: pointer;
+      font-family: inherit; letter-spacing: -0.3px;
+      transition: transform 0.2s, opacity 0.2s;
+      position: relative; overflow: hidden;
+    }
+    .btn-shuffle:active { transform: scale(0.98); opacity: 0.9; }
+    .btn-shuffle.disabled {
+      background: rgba(255,255,255,0.05); color: var(--text-muted);
+      cursor: not-allowed; pointer-events: none;
+    }
+    .btn-shuffle .shimmer {
+      position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      animation: shimmer 2.5s infinite;
+    }
+    @keyframes shimmer { 0% { left: -100%; } 100% { left: 100%; } }
+
+    /* Shuffle Overlay */
+    .shuffle-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.8); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .shuffle-card { text-align: center; padding: 40px; }
+    .shuffle-label {
+      font-size: 16px; color: var(--accent); font-weight: 700; margin-bottom: 24px;
+    }
+    .shuffle-names { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .shuffle-name {
+      font-size: 20px; font-weight: 700; color: #f1f5f9; padding: 10px 24px;
+      background: rgba(56,189,248,0.08); border-radius: 14px;
+      display: flex; align-items: center; gap: 12px;
+      animation: shuffleFade 0.2s ease-out;
+    }
+    @keyframes shuffleFade {
+      0% { opacity: 0.4; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Active Card */
+    .active-card {
+      background: rgba(56,189,248,0.04);
+      border: 1px solid rgba(56,189,248,0.12);
+      border-radius: 20px; padding: 32px 24px;
+      text-align: center; margin-bottom: 24px;
+      position: relative; overflow: hidden;
+    }
+    .active-glow {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 280px; height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      transition: background 0.5s;
+    }
+    .active-glow.warning {
+      background: linear-gradient(90deg, transparent, var(--warning), transparent);
+    }
+    .active-glow.overtime {
+      background: linear-gradient(90deg, transparent, var(--danger), transparent);
+      animation: glowPulse 0.5s ease-in-out infinite alternate;
+    }
+    @keyframes glowPulse { from { opacity: 0.5; } to { opacity: 1; } }
+    .active-emoji { font-size: 44px; margin-bottom: 10px; }
+    .active-name {
+      font-size: 28px; font-weight: 800; color: #f1f5f9; margin-bottom: 4px;
+    }
+    .active-count { font-size: 13px; color: var(--text-dim); margin-bottom: 24px; }
+    .timer-display {
+      font-size: 52px; font-weight: 800; color: var(--accent);
+      font-variant-numeric: tabular-nums; font-family: 'Courier New', monospace;
+      direction: ltr; margin-bottom: 8px; transition: color 0.5s;
+    }
+    .timer-display.warning { color: var(--warning); }
+    .timer-display.overtime { color: var(--danger); animation: timerShake 0.3s ease-in-out infinite; }
+    @keyframes timerShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+    .progress-bar {
+      height: 5px; background: rgba(255,255,255,0.06);
+      border-radius: 100px; overflow: hidden; margin-bottom: 24px;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 100px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 1s linear, background 0.5s;
+    }
+    .progress-fill.warning { background: linear-gradient(90deg, var(--warning), #fb923c); }
+    .progress-fill.overtime { background: linear-gradient(90deg, var(--danger), #f87171); }
+
+    .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn-action {
+      padding: 12px 26px; border-radius: 12px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s; font-family: inherit;
+    }
+    .btn-action:active { transform: scale(0.96); opacity: 0.9; }
+    .btn-next { background: linear-gradient(135deg, var(--accent), #2563eb); color: #fff; }
+    .btn-skip {
+      background: rgba(255,255,255,0.06); color: #94a3b8;
+      border: 1px solid var(--border);
+    }
+    .btn-pause {
+      background: rgba(255,255,255,0.06); color: #94a3b8;
+      border: 1px solid var(--border); min-width: 50px; font-size: 16px;
+    }
+
+    /* Queue */
+    .queue-list { display: flex; flex-direction: column; gap: 4px; }
+    .queue-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; border-radius: 10px;
+      background: var(--bg-card); border: 1px solid transparent;
+      transition: all 0.3s;
+    }
+    .queue-item.active {
+      background: rgba(56,189,248,0.08);
+      border-color: rgba(56,189,248,0.2);
+    }
+    .queue-item.done { opacity: 0.35; }
+    .queue-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+      background: rgba(255,255,255,0.06); color: var(--text-dim);
+    }
+    .queue-num.active { background: rgba(56,189,248,0.2); color: var(--accent); }
+    .queue-emoji { font-size: 16px; }
+    .queue-name { font-size: 14px; font-weight: 500; color: #94a3b8; flex: 1; }
+    .queue-name.active { font-weight: 700; color: #f1f5f9; }
+    .queue-badge {
+      font-size: 10px; color: #fff; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      padding: 4px 12px;
+      border-radius: 100px;
+    }
+    .done-check { font-size: 13px; color: var(--success); }
+
+    /* Summary */
+    .summary-card {
+      background: rgba(34,197,94,0.05);
+      border: 1px solid rgba(34,197,94,0.15);
+      border-radius: 20px; padding: 32px 24px;
+      text-align: center; margin-bottom: 24px;
+    }
+    .summary-icon { font-size: 56px; margin-bottom: 12px; }
+    .summary-title { font-size: 24px; font-weight: 800; color: #f1f5f9; margin-bottom: 6px; }
+    .summary-subtitle { font-size: 14px; color: var(--text-dim); margin-bottom: 20px; }
+    .summary-stats { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+    .summary-stat {
+      padding: 12px 20px; background: rgba(255,255,255,0.05);
+      border-radius: 12px; text-align: center;
+    }
+    .summary-stat-value { font-size: 20px; font-weight: 800; color: var(--text); }
+    .summary-stat-label { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+    .btn-restart {
+      padding: 14px 32px;
+      background: linear-gradient(135deg, var(--success), #16a34a);
+      border: none; border-radius: 14px; color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-reset {
+      display: block; margin: 12px auto 0; background: none; border: none;
+      color: var(--text-muted); font-size: 12px; cursor: pointer;
+      padding: 8px 16px; border-radius: 8px; font-family: inherit;
+    }
+    .btn-reset:active { color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="container" id="app"></div>
+
+<script>
+(function() {
+  const WebApp = window.Bale?.WebApp;
+  if (WebApp) {
+    try {
+      WebApp.ready();
+      WebApp.expand();
+      if (WebApp.themeParams) {
+        const tp = WebApp.themeParams;
+        if (tp.bg_color) document.documentElement.style.setProperty('--bg', tp.bg_color);
+        if (tp.text_color) document.documentElement.style.setProperty('--text', tp.text_color);
+        if (tp.hint_color) document.documentElement.style.setProperty('--text-dim', tp.hint_color);
+      }
+    } catch(e) {}
+  }
+
+  // Audio Context for sounds
+  let audioCtx = null;
+  function getAudioContext() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  // Soft whoosh sound for shuffle
+  function playShuffleSound() {
+    if (!state.soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      
+      filter.type = 'lowpass';
+      filter.frequency.value = 800;
+      
+      osc.frequency.value = 200 + Math.random() * 100;
+      osc.type = 'sine';
+      
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.15);
+      
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.15);
+    } catch(e) {}
+  }
+
+  // Pleasant success sound
+  function playSelectSound() {
+    if (!state.soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      const notes = [523, 659, 784];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.1, ctx.currentTime + i * 0.15);
+        gain.gain.exponentialDecayTo && gain.gain.exponentialDecayTo(0.001, ctx.currentTime + i * 0.15 + 0.4);
+        osc.start(ctx.currentTime + i * 0.15);
+        osc.stop(ctx.currentTime + i * 0.15 + 0.4);
+      });
+    } catch(e) {}
+  }
+
+  // Soft tick sound
+  function playTickSound() {
+    if (!state.soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 800;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialDecayTo && gain.gain.exponentialDecayTo(0.001, ctx.currentTime + 0.08);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.08);
+    } catch(e) {}
+  }
+
+  // Exciting alarm clock ring sound
+  function playAlarmSound() {
+    if (!state.soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      const duration = 1.5;
+      const ringCount = 12;
+      
+      for (let i = 0; i < ringCount; i++) {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+        
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        
+        // Two frequencies for classic alarm bell sound
+        osc1.frequency.value = 1200;
+        osc2.frequency.value = 1500;
+        osc1.type = 'square';
+        osc2.type = 'square';
+        
+        const startTime = ctx.currentTime + i * 0.12;
+        gain.gain.setValueAtTime(0.15, startTime);
+        gain.gain.setValueAtTime(0, startTime + 0.06);
+        
+        osc1.start(startTime);
+        osc1.stop(startTime + 0.06);
+        osc2.start(startTime);
+        osc2.stop(startTime + 0.06);
+      }
+    } catch(e) {}
+  }
+
+  const EMOJIS = ['🟢','🔵','🟣','🟠','🔴','🟡','⚪','🩵','🟤','🩷','🟢','🔵','🟣','🟠','🔴','🟡','⚪','🩵','🟤','🩷'];
+  const STORAGE_KEY = 'qorehkesh_members';
+  const SOUND_KEY = 'qorehkesh_sound';
+
+  function loadMembers() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch(e) { return []; }
+  }
+  function saveMembers(arr) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch(e) {}
+  }
+  function loadSound() {
+    try {
+      const raw = localStorage.getItem(SOUND_KEY);
+      return raw === null ? true : raw === 'true';
+    } catch(e) { return true; }
+  }
+  function saveSound(val) {
+    try { localStorage.setItem(SOUND_KEY, val ? 'true' : 'false'); } catch(e) {}
+  }
+
+  let state = {
+    members: loadMembers(),
+    order: [],
+    currentIndex: -1,
+    isShuffling: false,
+    shuffleDisplay: [],
+    timer: 0,
+    timerActive: false,
+    timeLimit: 120,
+    totalTime: 0,
+    finished: false,
+    newName: '',
+    editingId: null,
+    editName: '',
+    soundEnabled: loadSound(),
+    alarmPlayed: false,
+  };
+
+  let timerInterval = null;
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function shuffle(arr) {
+    const s = [...arr];
+    for (let i = s.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [s[i], s[j]] = [s[j], s[i]];
+    }
+    return s;
+  }
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+
+  function addMember() {
+    const name = state.newName.trim();
+    if (!name) return;
+    state.members.push({
+      id: uid(),
+      name: name,
+      emoji: EMOJIS[state.members.length % EMOJIS.length]
+    });
+    state.newName = '';
+    saveMembers(state.members);
+    render();
+    setTimeout(() => {
+      const inp = document.getElementById('nameInput');
+      if (inp) inp.focus();
+    }, 50);
+  }
+
+  function removeMember(id) {
+    state.members = state.members.filter(m => m.id !== id);
+    saveMembers(state.members);
+    render();
+  }
+
+  function startEdit(member) {
+    state.editingId = member.id;
+    state.editName = member.name;
+    render();
+    setTimeout(() => {
+      const inp = document.getElementById('editInput');
+      if (inp) { inp.focus(); inp.select(); }
+    }, 50);
+  }
+
+  function saveEdit() {
+    if (state.editName.trim()) {
+      state.members = state.members.map(m =>
+        m.id === state.editingId ? { ...m, name: state.editName.trim() } : m
+      );
+      saveMembers(state.members);
+    }
+    state.editingId = null;
+    state.editName = '';
+    render();
+  }
+
+  function toggleSound() {
+    state.soundEnabled = !state.soundEnabled;
+    saveSound(state.soundEnabled);
+    render();
+  }
+
+  function startShuffle() {
+    if (state.members.length < 2) return;
+
+    // Initialize audio context on user gesture
+    getAudioContext();
+
+    state.isShuffling = true;
+    state.currentIndex = -1;
+    state.finished = false;
+    state.totalTime = 0;
+    state.alarmPlayed = false;
+    stopTimer();
+    render();
+
+    let count = 0;
+    const maxCount = 15;
+    const interval = setInterval(() => {
+      state.shuffleDisplay = shuffle(state.members);
+      playShuffleSound();
+      render();
+      count++;
+      if (count >= maxCount) {
+        clearInterval(interval);
+        state.order = shuffle(state.members);
+        state.shuffleDisplay = [];
+        state.isShuffling = false;
+        state.currentIndex = 0;
+        state.timer = 0;
+        startTimer();
+        render();
+      }
+    }, 180); // Slower shuffle
+  }
+
+  function startTimer() {
+    stopTimer();
+    state.timerActive = true;
+    state.alarmPlayed = false;
+    timerInterval = setInterval(() => {
+      state.timer++;
+      
+      // Tick sound in last 10 seconds
+      const remaining = state.timeLimit - state.timer;
+      if (remaining <= 10 && remaining > 0) {
+        playTickSound();
+      }
+      
+      // Alarm when time is up
+      if (state.timer === state.timeLimit && !state.alarmPlayed) {
+        playAlarmSound();
+        state.alarmPlayed = true;
+      }
+      
+      renderTimer();
+    }, 1000);
+  }
+
+  function stopTimer() {
+    state.timerActive = false;
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  function toggleTimer() {
+    if (state.timerActive) stopTimer();
+    else startTimer();
+    render();
+  }
+
+  function nextPerson() {
+    state.totalTime += state.timer;
+    if (state.currentIndex < state.order.length - 1) {
+      state.currentIndex++;
+      state.timer = 0;
+      state.alarmPlayed = false;
+      startTimer();
+    } else {
+      state.finished = true;
+      state.currentIndex = -1;
+      stopTimer();
+    }
+    render();
+  }
+
+  function skipPerson() {
+    if (state.currentIndex >= 0 && state.currentIndex < state.order.length) {
+      const skipped = state.order[state.currentIndex];
+      state.order.splice(state.currentIndex, 1);
+      state.order.push(skipped);
+      state.timer = 0;
+      state.alarmPlayed = false;
+      render();
+    }
+  }
+
+  function newRound() {
+    state.order = [];
+    state.currentIndex = -1;
+    state.finished = false;
+    state.totalTime = 0;
+    stopTimer();
+    render();
+  }
+
+  function resetAll() {
+    state.members = [];
+    state.order = [];
+    state.currentIndex = -1;
+    state.finished = false;
+    stopTimer();
+    saveMembers([]);
+    render();
+  }
+
+  function renderTimer() {
+    const timerEl = document.getElementById('timerDisplay');
+    const progressEl = document.getElementById('progressFill');
+    const glowEl = document.getElementById('activeGlow');
+    if (!timerEl) return;
+
+    const progress = Math.min((state.timer / state.timeLimit) * 100, 100);
+    const isOver = state.timer > state.timeLimit;
+    const isWarn = progress >= 80;
+
+    timerEl.textContent = formatTime(state.timer);
+    timerEl.className = 'timer-display' + (isOver ? ' overtime' : isWarn ? ' warning' : '');
+    if (progressEl) {
+      progressEl.style.width = progress + '%';
+      progressEl.className = 'progress-fill' + (isOver ? ' overtime' : isWarn ? ' warning' : '');
+    }
+    if (glowEl) glowEl.className = 'active-glow' + (isOver ? ' overtime' : isWarn ? ' warning' : '');
+  }
+
+  function esc(str) {
+    if (!str) return '';
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  function render() {
+    const app = document.getElementById('app');
+    let html = '';
+
+    // Header
+    html += `
+      <div class="header">
+        <div class="logo">🎲</div>
+        <h1 class="title">قرعه‌کش</h1>
+        <p class="subtitle">قرعه‌کشی بین افراد و تعیین ترتیب صحبت</p>
+      </div>
+    `;
+
+    // Finished
+    if (state.finished) {
+      const avgTime = state.order.length > 0 ? Math.round(state.totalTime / state.order.length) : 0;
+      html += `
+        <div class="summary-card">
+          <div class="summary-icon">🎉</div>
+          <div class="summary-title">تموم شد!</div>
+          <div class="summary-subtitle">${state.order.length} نفر صحبت کردن</div>
+          <div class="summary-stats">
+            <div class="summary-stat">
+              <div class="summary-stat-value">${formatTime(state.totalTime)}</div>
+              <div class="summary-stat-label">⏱ کل زمان</div>
+            </div>
+            <div class="summary-stat">
+              <div class="summary-stat-value">${formatTime(avgTime)}</div>
+              <div class="summary-stat-label">📊 میانگین</div>
+            </div>
+          </div>
+          <button class="btn-restart" onclick="window._app.newRound()">🔄 دور جدید</button>
+        </div>
+      `;
+      app.innerHTML = html;
+      return;
+    }
+
+    // Active
+    if (state.currentIndex >= 0 && state.order.length > 0) {
+      const current = state.order[state.currentIndex];
+      const progress = Math.min((state.timer / state.timeLimit) * 100, 100);
+      const isOver = state.timer > state.timeLimit;
+      const isWarn = progress >= 80;
+
+      html += `
+        <div class="active-card">
+          <div id="activeGlow" class="active-glow${isOver ? ' overtime' : isWarn ? ' warning' : ''}"></div>
+          <div class="active-emoji">${current.emoji}</div>
+          <div class="active-name">${esc(current.name)}</div>
+          <p class="active-count">نفر ${state.currentIndex + 1} از ${state.order.length}</p>
+          <div id="timerDisplay" class="timer-display${isOver ? ' overtime' : isWarn ? ' warning' : ''}">${formatTime(state.timer)}</div>
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill${isOver ? ' overtime' : isWarn ? ' warning' : ''}" style="width:${progress}%"></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-action btn-next" onclick="window._app.nextPerson()">
+              ${state.currentIndex < state.order.length - 1 ? 'نفر بعدی ←' : 'اتمام ✓'}
+            </button>
+            ${state.currentIndex < state.order.length - 1 ? `
+              <button class="btn-action btn-skip" onclick="window._app.skipPerson()">بعداً</button>
+            ` : ''}
+            <button class="btn-action btn-pause" onclick="window._app.toggleTimer()">
+              ${state.timerActive ? '⏸' : '▶'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Queue
+      html += `<div class="section"><div class="section-label">ترتیب</div><div class="queue-list">`;
+      state.order.forEach((member, i) => {
+        const isActive = i === state.currentIndex;
+        const isDone = i < state.currentIndex;
+        html += `
+          <div class="queue-item${isActive ? ' active' : ''}${isDone ? ' done' : ''}">
+            <div class="queue-num${isActive ? ' active' : ''}">
+              ${isDone ? '<span class="done-check">✓</span>' : (i + 1)}
+            </div>
+            <span class="queue-emoji">${member.emoji}</span>
+            <span class="queue-name${isActive ? ' active' : ''}">${esc(member.name)}</span>
+            ${isActive ? '<span class="queue-badge">در حال صحبت</span>' : ''}
+          </div>
+        `;
+      });
+      html += `</div></div>`;
+
+    } else {
+      // Setup
+      html += `
+        <div class="section">
+          <div class="section-label">افراد شرکت‌کننده</div>
+          <div class="input-row">
+            <input id="nameInput" type="text" placeholder="اسم رو وارد کن..."
+              value="${esc(state.newName)}"
+              oninput="window._app.state.newName = this.value"
+              onkeydown="if(event.key==='Enter') window._app.addMember()"
+            >
+            <button class="btn-add" onclick="window._app.addMember()">+ افزودن</button>
+          </div>
+      `;
+
+      if (state.members.length > 0) {
+        html += `<div class="member-list">`;
+        state.members.forEach(member => {
+          if (state.editingId === member.id) {
+            html += `
+              <div class="member-item">
+                <span class="member-emoji">${member.emoji}</span>
+                <input id="editInput" class="edit-input" type="text"
+                  value="${esc(state.editName)}"
+                  oninput="window._app.state.editName = this.value"
+                  onkeydown="if(event.key==='Enter') window._app.saveEdit()"
+                  onblur="setTimeout(() => window._app.saveEdit(), 150)"
+                >
+              </div>
+            `;
+          } else {
+            html += `
+              <div class="member-item">
+                <span class="member-emoji">${member.emoji}</span>
+                <span class="member-name">${esc(member.name)}</span>
+                <button class="member-btn edit" onclick="window._app.startEdit({id:'${member.id}',name:'${esc(member.name)}',emoji:'${member.emoji}'})">✎</button>
+                <button class="member-btn delete" onclick="window._app.removeMember('${member.id}')">🗑</button>
+              </div>
+            `;
+          }
+        });
+        html += `</div>`;
+      } else {
+        html += `
+          <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <p class="empty-text">هنوز کسی اضافه نشده!<br>اسم افراد رو وارد کن</p>
+          </div>
+        `;
+      }
+      html += `</div>`;
+
+      // Settings
+      html += `
+        <div class="section">
+          <div class="section-label">تنظیمات</div>
+          <div class="settings-row">
+            <span class="settings-label">⏱ زمان هر نفر</span>
+            <select class="settings-select" onchange="window._app.state.timeLimit = Number(this.value)">
+              <option value="60" ${state.timeLimit === 60 ? 'selected' : ''}>۱ دقیقه</option>
+              <option value="90" ${state.timeLimit === 90 ? 'selected' : ''}>۱:۳۰ دقیقه</option>
+              <option value="120" ${state.timeLimit === 120 ? 'selected' : ''}>۲ دقیقه</option>
+              <option value="180" ${state.timeLimit === 180 ? 'selected' : ''}>۳ دقیقه</option>
+              <option value="300" ${state.timeLimit === 300 ? 'selected' : ''}>۵ دقیقه</option>
+              <option value="600" ${state.timeLimit === 600 ? 'selected' : ''}>۱۰ دقیقه</option>
+              <option value="900" ${state.timeLimit === 900 ? 'selected' : ''}>۱۵ دقیقه</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">🔊 صدا</span>
+            <div class="sound-toggle" onclick="window._app.toggleSound()">
+              <span class="sound-icon">${state.soundEnabled ? '🔔' : '🔕'}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Start button
+      const canStart = state.members.length >= 2;
+      html += `
+        <button class="btn-shuffle ${canStart ? '' : 'disabled'}" onclick="window._app.startShuffle()" ${canStart ? '' : 'disabled'}>
+          ${canStart ? '<span class="shimmer"></span>🎲  شروع قرعه‌کشی' : 'حداقل ۲ نفر اضافه کن'}
+        </button>
+      `;
+
+      if (state.members.length > 0) {
+        html += `<button class="btn-reset" onclick="window._app.resetAll()">🗑 پاک کردن همه</button>`;
+      }
+    }
+
+    // Shuffle overlay
+    if (state.isShuffling) {
+      html += `
+        <div class="shuffle-overlay">
+          <div class="shuffle-card">
+            <div class="shuffle-label">🎲 در حال قرعه‌کشی...</div>
+            <div class="shuffle-names">
+              ${state.shuffleDisplay.map(m => `<div class="shuffle-name">${m.emoji} ${esc(m.name)}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    app.innerHTML = html;
+  }
+
+  window._app = {
+    state,
+    addMember, removeMember, startEdit, saveEdit,
+    toggleSound, startShuffle, nextPerson, skipPerson,
+    toggleTimer, newRound, resetAll,
+  };
+
+  render();
+})();
+</script>
+
+</body>
+</html>
